@@ -2717,14 +2717,34 @@ async function loadCal() {
   if (view === 'Today' || view === 'Routine') render();
 }
 
+// 28 Nov 2026 (Andy): one non-sales clip a day on his Andy Stiff Facebook profile, shared from the phone the same way as TikTok.
+const FOLLOW_LINE = '\n\nFollow Stiff Competition 1994: https://www.facebook.com/StiffCompetition1994';
+const ANDY_PICKS = {
+  '2026-11-28': [137, 'Meet the squad. In 1994 these six action figures were built, boxed and ready for the shelves. Thirty-two years later they are finally out. Which one is you?'],
+  '2026-11-29': [145, 'Slick Willy posted his best angle. Four likes. Three were him. How many did your last post get?'],
+  '2026-11-30': [76, 'Tighten the bolt, then know when to stop. Every office has a Hanky. Tag yours.'],
+  '2026-12-01': [144, "Hammerin' Hanky's chocolate bar has got smaller again. What has shrunk on you?"],
+  '2026-12-02': [68, 'The movies that were never made. Which one would you have queued for?'],
+  '2026-12-03': [65, 'First out of the vault, first to stand. Major Wood waited thirty-two years for this. Who is the first one up in your house?'],
+  '2026-12-04': [74, 'We tested the rigidity. The gauge gave up. Who do you know who never backs down?']
+};
+function andyClips() {
+  if (!cal) return null;
+  const p = ANDY_PICKS[today()];
+  if (!p) return [];
+  return cal.filter(c => Number(c.id) === p[0] && c.video_url).map(c => Object.assign({}, c, { share_caption: p[1] + FOLLOW_LINE }));
+}
+const CLIP_LINKS = ['sc:clips-today', 'sc:diaries-tiktok', 'sc:andystiff'];
+const shareApp = link => link === 'sc:andystiff' ? 'Facebook' : 'TikTok';
+
 function clipsHtml(r) {
-  const list = r.link === 'sc:diaries-tiktok' ? diaryClips() : todaysClips();
+  const list = r.link === 'sc:andystiff' ? andyClips() : (r.link === 'sc:diaries-tiktok' ? diaryClips() : todaysClips());
   if (!list) return '<div class="clips"><div class="step">Loading today\'s clips…</div></div>';
   if (!list.length) return '<div class="clips"><div class="step">No finished clips for today yet.</div></div>';
   return '<div class="clips">' + list.map(c => {
     const ready = !!clipFiles[c.id];
     return '<div class="clip" data-cid="' + esc(c.id) + '"><span class="cn">#' + esc(c.id) + ' · ' + esc(c.format) + ' · ' + esc(c.character) + '</span>'
-      + '<button class="btn small tt" data-ca="post">' + (ready ? 'Post to TikTok' : 'Get clip') + '</button>'
+      + '<button class="btn small tt" data-ca="post">' + (ready ? 'Post to ' + shareApp(r.link) : 'Get clip') + '</button>'
       + '<button class="btn small ghost" data-ca="caption">Copy caption</button>'
       + '<a class="btn small ghost chatlnk" target="_blank" rel="noopener" href="' + esc(safeUrl(c.video_url)) + '">Open</a></div>';
   }).join('') + '</div>';
@@ -2737,7 +2757,7 @@ function dlineHtml(r) {
   const cls = ticked ? ' ticked' : (waiting ? ' later' : (missed ? ' missed' : ''));
   const link = safeUrl(r.link);
   let extra = '';
-  if ((r.link === 'sc:clips-today' || r.link === 'sc:diaries-tiktok') && !waiting) extra = clipsHtml(r);
+  if (CLIP_LINKS.includes(r.link) && !waiting) extra = clipsHtml(r);
   const acts = (r.link === 'sc:follow' ? '<button class="btn small ghost" data-da="follow">Open Influencers</button>' : '')
     + actLink(r, 'btn small ghost chatlnk')
     + chatBtn(r)
@@ -2757,7 +2777,7 @@ function dlineHtml(r) {
 function routineHtml() {
   const list = routineDue().sort((a, b) => (a.status === 'Waiting') - (b.status === 'Waiting') || (a.done_on === today()) - (b.done_on === today()) || a.id - b.id);
   const left = list.filter(r => r.status === 'Today' && r.done_on !== today()).length;
-  if (list.some(r => (r.link === 'sc:clips-today' || r.link === 'sc:diaries-tiktok') && r.status === 'Today')) loadCal();
+  if (list.some(r => CLIP_LINKS.includes(r.link) && r.status === 'Today')) loadCal();
   const doneN = list.filter(r => r.done_on === today()).length;
   const shown = showDone ? list : list.filter(r => r.done_on !== today());
   return '<div class="routine"><h2>Today\'s routine</h2><div class="sub">' + (left ? left + ' to do today' : 'All done for today') + '</div>'
@@ -2793,14 +2813,16 @@ function wireRoutine() {
     const fo = el.querySelector('[data-da=follow]'); if (fo) fo.onclick = () => { view = 'Influencers'; render(); };
     el.querySelectorAll('.clip').forEach(ce => {
       const c = (cal || []).find(x => String(x.id) === ce.dataset.cid);
-      const cap = ((c && (c.caption_instagram || c.text_content)) || '').replace(/\n*Full diary: link in bio\.\n*/g, '\n\n').trim();
+      const app = shareApp(r.link);
+      const pick = r.link === 'sc:andystiff' && c ? (andyClips() || []).find(x => x.id === c.id) : null;
+      const cap = pick ? pick.share_caption : ((c && (c.caption_instagram || c.text_content)) || '').replace(/\n*Full diary: link in bio\.\n*/g, '\n\n').trim();
       ce.querySelector('[data-ca=caption]').onclick = () => toast(copyText(cap) ? 'Caption copied' : 'Could not copy');
       const pb = ce.querySelector('[data-ca=post]');
       pb.onclick = async () => {
         // A phone only opens the share sheet straight from a tap, so the first tap downloads the clip and the second shares it.
         if (!clipFiles[c.id]) {
           pb.textContent = 'Getting clip…'; pb.disabled = true;
-          try { await getClipFile(c); pb.textContent = 'Post to TikTok'; toast('Clip ready: tap Post to TikTok'); }
+          try { await getClipFile(c); pb.textContent = 'Post to ' + app; toast('Clip ready: tap Post to ' + app); }
           catch (e) { pb.textContent = 'Get clip'; toast('Could not get the clip: ' + e.message); }
           pb.disabled = false;
           return;
@@ -2808,11 +2830,11 @@ function wireRoutine() {
         const file = clipFiles[c.id];
         copyText(cap);
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file] }); toast('Pick TikTok, then paste the caption'); }
+          try { await navigator.share({ files: [file] }); toast('Pick ' + app + ', then paste the caption'); }
           catch (e) { if (e.name !== 'AbortError') toast('Share failed: ' + e.message); }
         } else {
           const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-          toast('Clip saved and caption copied. Upload it in TikTok.');
+          toast('Clip saved and caption copied. Upload it in ' + app + '.');
         }
       };
     });
