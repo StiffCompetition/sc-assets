@@ -546,7 +546,9 @@ function fmtDate(raw) {
 const FDISP = { 'Product': 'Product: Shopping Channel', 'Dare to Buy': 'Product: Dare to Buy', 'Gift Guide': 'Product: Gift Guide', 'Brand Lore (Movie Poster)': 'Brand Lore: Movie Poster', 'Brand Lore (Poster Wall)': 'Brand Lore: Movie Poster', 'Brand Lore (Roll Call)': 'Brand Lore: Roll Call Characters', 'Brand Lore (Roll Call cartoon flick)': 'Brand Lore: Roll Call Comic', 'Character Lore (Poster Wall)': 'Character Lore: Movie Poster' };
 function fdisp(f) { return FDISP[f] || f; }
 // Campaign posts (8 Nov 2026, Andy): a calendar row made from a campaign shows "Campaign: <name>" (the name is kept in panel_notes as "Campaign: <name> | ...").
-function fmtLabel(r) { const m = String((r && r.panel_notes) || '').match(/Campaign: (.+?) \|/); return (r && r.format === 'Campaign' && m) ? 'Campaign: ' + m[1] : fdisp(r && r.format); }
+// Comic posts (3 Dec 2026, Andy): a Comic row shows its short title (the text before the first " - " in panel_notes), never just "Comic".
+function comicTitle(r) { if (!r || r.format !== 'Comic') return ''; const t = String(r.panel_notes || '').split(' - ')[0].trim(); return (t && t.length <= 40) ? t : ''; }
+function fmtLabel(r) { const m = String((r && r.panel_notes) || '').match(/Campaign: (.+?) \|/); return (r && r.format === 'Campaign' && m) ? 'Campaign: ' + m[1] : (comicTitle(r) || fdisp(r && r.format)); }
 const FORMAT_COLOR = { 'Day Greeting': '#E0A100', 'Wisdom': '#2E7D32', 'Character Lore': '#8E24AA', 'Travel the World': '#0288D1', 'Brand Lore': '#C62828', 'Product': '#EF6C00', 'NFT': '#00897B', 'Dare to Buy': '#D81B60', 'Gift Guide': '#1B8A3A', 'Salute': '#5E35B1', 'Campaign': '#F5B800', 'Launch': '#2081E2' };
 const CHAR_COLOR = { 'Major Wood': '#556B2F', 'The Rear Admiral': '#1E3A8A', "Hammerin' Hanky": '#FF7A00', 'The Grip': '#1E5BD8', 'Slick Willy': '#111111', 'The Velvet Python': '#6B2FA0', 'SC Logo': '#555555' };
 // Brand posts are filed under "SC Logo" for the pipeline; on screen they read "All 6" (Roll Call) or "Brand".
