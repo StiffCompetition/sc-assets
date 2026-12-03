@@ -2747,7 +2747,7 @@ function clipsHtml(r) {
   if (!list.length) return '<div class="clips"><div class="step">No finished clips for today yet.</div></div>';
   return '<div class="clips">' + list.map(c => {
     const ready = !!clipFiles[c.id];
-    return '<div class="clip" data-cid="' + esc(c.id) + '"><span class="cn">#' + esc(c.id) + ' · ' + esc(c.format) + ' · ' + esc(c.character) + '</span>'
+    return '<div class="clip" data-cid="' + esc(c.id) + '"><span class="cn">#' + esc(c.id) + ' · ' + esc((c.format === 'Comic' && String(c.panel_notes || '').split(' - ')[0].trim().length <= 40 && String(c.panel_notes || '').split(' - ')[0].trim()) || c.format) + ' · ' + esc(c.character) + '</span>'
       + '<button class="btn small tt" data-ca="post">' + (ready ? 'Post to ' + shareApp(r.link) : 'Get clip') + '</button>'
       + '<button class="btn small ghost" data-ca="caption">Copy caption</button>'
       + '<a class="btn small ghost chatlnk" target="_blank" rel="noopener" href="' + esc(safeUrl(c.video_url)) + '">Open</a></div>';
