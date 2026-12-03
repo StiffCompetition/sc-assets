@@ -2728,11 +2728,15 @@ const ANDY_PICKS = {
   '2026-12-03': [76, 'Strength is knowing how much to use. Every office has a Hanky. Tag them.'],
   '2026-12-04': [74, 'Every character carries official stats for Rigidity, Friction and Girth. The testing equipment has asked for a break. Which stat is yours?']
 };
+// 3 Dec 2026 (Andy): clips without the standard end screen are not posted; rebuilt files replace the calendar clip for that day.
+const ANDY_VIDEO = {
+  '2026-12-03': 'https://raw.githubusercontent.com/StiffCompetition/sc-assets/main/gifs/clips/2026-12-03-hanky-strength-endcard.mp4'
+};
 function andyClips() {
   if (!cal) return null;
   const p = ANDY_PICKS[today()];
   if (!p) return [];
-  return cal.filter(c => Number(c.id) === p[0] && c.video_url).map(c => Object.assign({}, c, { share_caption: p[1] + FOLLOW_LINE }));
+  return cal.filter(c => Number(c.id) === p[0] && c.video_url).map(c => Object.assign({}, c, { video_url: ANDY_VIDEO[today()] || c.video_url, share_caption: p[1] + FOLLOW_LINE }));
 }
 const CLIP_LINKS = ['sc:clips-today', 'sc:diaries-tiktok', 'sc:andystiff'];
 const shareApp = link => link === 'sc:andystiff' ? 'Facebook' : 'TikTok';
